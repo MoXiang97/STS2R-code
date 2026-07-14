@@ -1,0 +1,11 @@
+============================================================
+       ABLATION STUDY SUMMARY REPORT (DATASET VARIANT)
+============================================================
+Generated at: 2026-07-07 16:47:39
+Ablation Version: D02_App1000
+------------------------------------------------------------
+
+BACKBONE: POINTMLP
+  [Validation/full_space] IoU: 0.8708, F1: 0.9309, Recall: 0.9276, Precision: 0.9343
+  [Test - Real/full_space]       IoU: 0.3472, F1: 0.5155, Recall: 0.5378, Precision: 0.4949
+------------------------------

@@ -1,0 +1,95 @@
+﻿{
+  "mode": "D04_AppGeoPhys1000",
+  "requested_models": [
+    "pointnet2"
+  ],
+  "run_tag": "formal1000_markboundary_true_w8_pointnet2_20260706",
+  "run_config": {
+    "epochs": 100,
+    "batch_size": 8,
+    "model_batch_size_overrides": {
+      "dgcnn": 1
+    },
+    "dgcnn_eval_strategy": "chunked",
+    "dgcnn_eval_chunk_points": 4096,
+    "dgcnn_eval_max_points": 4096,
+    "sample_points": 4096,
+    "patience": 15,
+    "eval_every": 1,
+    "stop_train_iou": null,
+    "stop_train_iou_patience": 3,
+    "num_workers": 8,
+    "input_channels": 6,
+    "augment_mode": "none",
+    "device": "cuda",
+    "seed": 42,
+    "model_configs": {
+      "pointnet2": {
+        "lr": 0.0005,
+        "pos_weight": 2.0,
+        "weight_decay": 0.0001,
+        "use_smooth_loss": false,
+        "smooth_weight": 0.0
+      }
+    }
+  },
+  "feature_protocol": {
+    "stage2_input": "XYZRGB only",
+    "input_columns": [
+      "X",
+      "Y",
+      "Z",
+      "R",
+      "G",
+      "B"
+    ],
+    "label_column": "last column in the LCC cache",
+    "note": "LCC offline caches may retain additional audit descriptors, but they are not used as model inputs in this benchmark."
+  },
+  "split_protocol": {
+    "policy": "synthetic_style_holdout",
+    "holdout_styles": [
+      "TeBu",
+      "XBL"
+    ],
+    "formal_pure_sim2real": true,
+    "description": "Formal pure Sim2Real uses synthetic shoe-design-level validation and reserves all real scans exclusively for final testing."
+  },
+  "train": {
+    "split": "train",
+    "offline_dir": "<PROJECT_ROOT>\\outputs\\LCC_Offline_Data\\D04_AppGeoPhys1000",
+    "split_policy": "synthetic_style_holdout",
+    "holdout_styles": [
+      "TeBu",
+      "XBL"
+    ],
+    "files_used": 800,
+    "empty_candidate_count": 0,
+    "empty_candidate_policy": "skip_for_training"
+  },
+  "val": {
+    "split": "val",
+    "offline_dir": "<PROJECT_ROOT>\\outputs\\LCC_Offline_Data\\D04_AppGeoPhys1000",
+    "split_policy": "synthetic_style_holdout",
+    "holdout_styles": [
+      "TeBu",
+      "XBL"
+    ],
+    "files_used": 200,
+    "empty_candidate_count": 0,
+    "empty_candidate_policy": "skip_empty_synthetic_validation_candidates"
+  },
+  "test": {
+    "split": "test",
+    "offline_dir": "<PROJECT_ROOT>\\outputs\\LCC_Offline_Data\\D04_AppGeoPhys1000",
+    "split_policy": "synthetic_style_holdout",
+    "holdout_styles": [
+      "TeBu",
+      "XBL"
+    ],
+    "files_used": 67,
+    "empty_candidate_count": 0,
+    "empty_candidate_policy": "all_background_for_full_space_evaluation"
+  },
+  "empty_candidate_note": "Training samples with zero LCC candidates are skipped because Stage 2 has no point-wise input. Validation/test samples are retained; zero-candidate cases are evaluated as all-background predictions in full point-cloud space."
+}

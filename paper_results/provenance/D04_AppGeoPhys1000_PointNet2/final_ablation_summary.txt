@@ -1,0 +1,11 @@
+============================================================
+       ABLATION STUDY SUMMARY REPORT (DATASET VARIANT)
+============================================================
+Generated at: 2026-07-06 13:37:56
+Ablation Version: D04_AppGeoPhys1000
+------------------------------------------------------------
+
+BACKBONE: POINTNET2
+  [Validation/full_space] IoU: 0.9628, F1: 0.9810, Recall: 0.9746, Precision: 0.9875
+  [Test - Real/full_space]       IoU: 0.3023, F1: 0.4642, Recall: 0.3616, Precision: 0.6482
+------------------------------
