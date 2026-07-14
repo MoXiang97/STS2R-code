@@ -1,0 +1,13 @@
+synthetic_variant,model,synthetic_validation_iou_percent,real_test_iou_percent,number_of_runs
+Base,PointNet,99.58,9.06,1
+Base + App,PointNet,76.47,31.27,1
+Base + App + Geo,PointNet,40.01,35.51,1
+Base + App + Geo + Phys,PointNet,86.68,28.94,1
+Base,PointNet++,99.89,2.35,1
+Base + App,PointNet++,96.98,26.92,1
+Base + App + Geo,PointNet++,96.98,26.59,1
+Base + App + Geo + Phys,PointNet++,96.28,30.23,1
+Base,PointMLP,99.00,14.41,1
+Base + App,PointMLP,87.08,34.72,1
+Base + App + Geo,PointMLP,85.79,38.25,1
+Base + App + Geo + Phys,PointMLP,90.19,37.11,1

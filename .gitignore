@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.idea/
+.vscode/
+outputs/
+experiments/
+checkpoints/
+logs/
+*.pth
+*.pt
+*.npz
+assets/Base_Perfect_scan_60CAD/
+assets/Textures/
+assets/Textures_logo/
+assets/Textures_sole/
+assets/Real_Data/

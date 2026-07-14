@@ -1,0 +1,11 @@
+============================================================
+       ABLATION STUDY SUMMARY REPORT (DATASET VARIANT)
+============================================================
+Generated at: 2026-07-06 00:54:10
+Ablation Version: D01_Base1000
+------------------------------------------------------------
+
+BACKBONE: POINTNET
+  [Validation/full_space] IoU: 0.9958, F1: 0.9979, Recall: 0.9964, Precision: 0.9994
+  [Test - Real/full_space]       IoU: 0.0906, F1: 0.1661, Recall: 0.2334, Precision: 0.1289
+------------------------------

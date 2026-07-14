@@ -1,312 +1,155 @@
-# STS2R (Sim-to-Real Shoe Point Cloud Segmentation)
+# STS2R
 
-This repository contains the code for the **STS2R** project, including synthetic data generation, preprocessing, model training, ablation studies, and benchmark evaluation for robotic shoe-upper processing boundary segmentation.
+Code accompanying **A multimodal synthetic 3D point cloud dataset of shoe uppers for robotic processing boundary segmentation**.
 
-The code supports the accompanying STS2R dataset paper and its Sim2Real experiments on multimodal 3D point clouds.
+STS2R contains 3,000 synthetic shoe-upper point clouds and 67 real structured-light scans. The dataset is distributed through Zenodo; this repository contains the synthetic-data generation modules and the reproducible synthetic-to-real technical-validation pipeline used in the revised manuscript.
 
-## Project Structure
+## What this release reproduces
 
-- `assets/`  
-  Reusable textures and pattern assets used for synthetic-data generation and appearance augmentation.
+The public workflow implements:
 
-- `checkpoints/`  
-  Optional pre-trained model weights.
+1. generation of the four 1,000-sample diagnostic variants used in Table 4;
+2. deterministic local color-contrast (LCC) candidate generation;
+3. PointNet, PointNet++, and PointMLP training with synthetic shoe-style holdout validation;
+4. mapping candidate predictions back to the original point cloud for full-space evaluation; and
+5. result summaries and provenance records for the values reported in Table 4.
 
-- `modules/`  
-  Core modules for data augmentation, I/O, and supporting functions.
+The real scans are reserved for final testing. They are not used for training, validation, LCC-threshold calibration, checkpoint selection, or hyperparameter selection.
 
-- `scripts/`  
-  Main scripts for synthetic data generation, preprocessing, training, ablation studies, and benchmark evaluation.
+## Repository structure
 
-- `src/`  
-  Model architectures, loss functions, and training-related source code.
+```text
+STS2R-code/
+|-- assets/                 # placement instructions for Zenodo data and assets
+|-- modules/                # reusable generation and augmentation modules
+|-- scripts/
+|   |-- 01_generate_diagnostic_variants.py
+|   |-- 02_generate_lcc_candidates.py
+|   |-- 03_run_diagnostic_validation.py
+|   `-- 04_verify_reported_results.py
+|-- src/models/             # point-cloud segmentation backbones
+|-- paper_results/          # Table 4 values and run provenance
+|-- requirements.txt
+`-- README.md
+```
 
-- `utils/`  
-  Common utilities and helper functions.
+## Dataset
+
+Download the dataset and generation assets from Zenodo:
+
+https://doi.org/10.5281/zenodo.19528228
+
+The full dataset is not duplicated in this GitHub repository. See [assets/README.md](assets/README.md) for the expected local layout.
 
 ## Installation
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/MoXiang97/STS2R-code.git
-cd STS2R-code
-```
-
-### 2. Install dependencies
+Python 3.9 was used for the recorded paper experiments. Install PyTorch for the CUDA version available on your machine, then install the remaining dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Environment note
+A tested package snapshot is listed in [environment_reference.txt](environment_reference.txt).
 
-This project requires Python and the packages listed in `requirements.txt`.
+All commands below are run from the repository root.
 
-Please ensure that your local PyTorch installation matches your CUDA environment if GPU training is intended.
+## Reproduce the diagnostic variants
 
-## Dataset
+The paper uses four variants, each containing 1,000 samples:
 
-The **STS2R dataset** is released separately on Zenodo:
+| Code | Manuscript name | Included factors |
+|---|---|---|
+| `D01_Base1000` | Base | base processing, boundary marking, and general point perturbation |
+| `D02_App1000` | Base + App | D01 plus panel, texture, and logo/decal appearance variation |
+| `D03_AppGeo1000` | Base + App + Geo | D02 plus size/shape and boundary-line geometric variation |
+| `D04_AppGeoPhys1000` | Base + App + Geo + Phys | D03 plus scan-like physical degradation |
 
-**Zenodo DOI:** https://doi.org/10.5281/zenodo.19528228
-
-> This GitHub repository does **not** contain the complete released dataset.  
-> For the full dataset release, please download the corresponding files from the Zenodo record above.
-
-After downloading the dataset from Zenodo, please place the required files under the expected local directories described below, or update the paths in the scripts accordingly.
-
-## Directory mapping for Zenodo data
-
-The complete STS2R dataset is distributed through Zenodo, while this GitHub repository provides the accompanying codebase only.
-
-Some scripts in this repository expect specific local directory names. After downloading and extracting the Zenodo release, please place the corresponding files under the following paths in the GitHub project directory.
-
-### Required local paths
-
-- Zenodo `canonical_virtual_source_templates/`  
-  → place under:  
-  `assets/Base_Perfect_scan_60CAD/`
-
-- Zenodo real-data files required by the public code  
-  → place under:  
-  `assets/Real_Data/Real_ShoeA/`  
-  `assets/Real_Data/Real_ShoeB/`  
-  `assets/Real_Data/Real_ShoeC/`
-
-- Zenodo `generation_assets/`  
-  → place under the corresponding local assets directory used by the scripts.
-
-If your local folder names differ, please update the paths in the scripts accordingly.
-
-The GitHub repository intentionally does not include the complete data-dependent folders.  
-For full reproduction, users should download the corresponding files from the Zenodo release and restore them under the expected local directory structure.
-
-## Important note for users who download the GitHub ZIP archive
-
-If you use **Download ZIP** from GitHub instead of cloning the repository, the extracted contents may contain an additional outer directory level.
-
-Please make sure you run all scripts from the **actual project root**, i.e., the directory that directly contains:
-
-- `assets/`
-- `scripts/`
-- `src/`
-- `modules/`
-- `utils/`
-
-Some public scripts use **relative paths** such as `assets/Base_Perfect_scan_60CAD`.  
-If you run Python from an outer folder instead of the actual project root, you may encounter errors such as:
-
-```text
-Error: Input directory assets\Base_Perfect_scan_60CAD not found.
-```
-
-In such cases, please first change into the correct project root directory and then run the scripts again.
-
-This is a **working-directory issue**, rather than a code error or a problem with the dataset itself.
-
-**Quick check:** before running any script, confirm that your current directory directly contains `assets/` and `scripts/`.
-
-## Usage
-
-This repository supports both:
-
-- **one-click pipeline execution**
-- **step-by-step generation and debugging**
-
-### 1. One-click synthetic-data generation pipeline
-
-To run the full virtual-data generation workflow in one command:
+Generate all four variants with the paper defaults:
 
 ```bash
-python scripts/00_Run_Data_Generation_Pipeline.py
+python scripts/01_generate_diagnostic_variants.py --overwrite
 ```
 
-This script is the **recommended default workflow** for most users. It generates the four synthetic-data variants used in the ablation design in a unified pipeline. The final variant corresponds to the released **04_STS2R** synthetic branch.
-
-Please note that the full synthetic-data generation process may take a relatively long time (potentially hours, depending on hardware and environment), but it is the most convenient way to reproduce the complete generation workflow consistently.
-
-### 2. Optional fast path for benchmark reproduction
-
-For users who want to reproduce the released benchmark setting more quickly, the released synthetic data from Zenodo may be used directly instead of regenerating the final synthetic branch from scratch.
-
-In this case, place the Zenodo synthetic data under:
-
-```text
-outputs/Generated_ablation_data/04_STS2R/
-```
-
-Then run the following scripts separately:
+The default is 100 samples for each of 10 source shoe styles, producing 1,000 samples per variant. The number can be changed for application-specific generation:
 
 ```bash
-python scripts/05_ROI_Filter_and_NPY_Converter.py
-python scripts/06_Generate_Stage1.5_Offline_Data.py
-python scripts/run_benchmark.py
+python scripts/01_generate_diagnostic_variants.py --target-per-style 50 --overwrite
 ```
 
-When running `run_benchmark.py`, set the experiment mode to:
+The variant names describe factor inclusion, not the literal execution order of every low-level operation. The script is the authoritative implementation of the generation order used to create the Table 4 datasets.
 
-```python
-MODE = 'full'
-```
+## Generate LCC candidates
 
-Available modes are:
+LCC uses 256 nearest neighbors in XYZ space. A single threshold is calibrated from positive boundary points in the complete released synthetic branch at a target synthetic candidate recall of 0.98. The calibrated threshold is then frozen and applied unchanged to the diagnostic variants and all real test scans.
 
-- `'full'`      - full-data training (Sim + Real)
-- `'real_only'` - real-data-only training
-- `'sim_only'`  - synthetic-data-only training
-- `'all'`       - runs all of the above sequentially
-
-Using the Zenodo synthetic data directly is acceptable if the goal is to reproduce the **final released benchmark setting** more efficiently.  
-However, if the goal is to reproduce the **entire synthetic-data generation process** and all ablation variants in a consistent way, we recommend running the full `00_Run_Data_Generation_Pipeline.py` pipeline.
-
-### 3. Step-by-step synthetic-data generation
-
-The following scripts correspond to progressively enriched synthetic data variants used in the paper. They are useful for debugging, intermediate inspection, and ablation-oriented regeneration.
-
-#### Base generation
+Place the released 3,000-sample synthetic branch at `outputs/Generated_ablation_data/04_STS2R/`, the generated diagnostic variants at `outputs/Generated_diagnostic_1000/`, and the real scans as described in `assets/README.md`. Then run:
 
 ```bash
-python scripts/01_Generate_V_Base.py
+python scripts/02_generate_lcc_candidates.py \
+  --lcc-k 256 \
+  --target-synthetic-recall 0.98 \
+  --calibration-subset 04_STS2R \
+  --subsets D01_Base1000 D02_App1000 D03_AppGeo1000 D04_AppGeoPhys1000 shoe_a shoe_b shoe_c \
+  --overwrite
 ```
 
-Generates the **Base** synthetic data before geometric diversification, sensor-aware degradation, and full appearance generalization.
+Each output `.npz` stores `orig_index`, `raw_label`, and `raw_num_points`. These fields allow candidate predictions to be mapped back to the original full point cloud. Boundary points omitted by LCC are therefore counted as false negatives during final evaluation.
 
-#### Geometric diversification
+LCC is a transparent reference preprocessing option for the technical validation, not a mandatory part of the dataset. Users may train on the full-resolution point clouds or replace LCC with another sampling or candidate-generation method.
+
+## Run the paper validation
+
+The recorded configuration is:
+
+- 800 synthetic training samples and 200 held-out synthetic validation samples per variant;
+- held-out shoe styles: `TeBu` and `XBL`;
+- 4,096 candidate points per training sample;
+- batch size 8;
+- at most 100 epochs with early-stopping patience 15;
+- Adam optimizer, initial learning rate `5e-4`;
+- cosine-annealing learning-rate schedule over the configured training horizon;
+- cross-entropy plus Dice loss, with positive-class weight 2.0;
+- weight decay `1e-4` for PointNet and PointNet++, and `2e-4` for PointMLP;
+- random seed 42; and
+- checkpoint selected by the highest full-space IoU on the held-out synthetic validation subset.
+
+Run one model and variant as follows:
 
 ```bash
-python scripts/02_Generate_V_Geo.py
+python scripts/03_run_diagnostic_validation.py \
+  --mode D01_Base1000 \
+  --model pointnet \
+  --epochs 100 \
+  --patience 15 \
+  --sample-points 4096 \
+  --num-workers 8 \
+  --run-tag paper_reproduction
 ```
 
-Generates the **Base + Geo** variant by introducing geometric diversification.
+Valid paper models are `pointnet`, `pointnet2`, and `pointmlp`. Repeat the command for all four diagnostic modes and all three models. Use `--diagnostic-test-every-epoch` only when reproducing convergence curves; real-test measurements recorded during training are diagnostic and never control checkpoint selection.
 
-#### Sensor-aware degradation
+The validation engine retains some internal identifiers beginning with `STAGE2_` for compatibility with the exact experiment code used to produce the paper results. These identifiers do not denote a hidden trained frontend. Candidate generation is the deterministic LCC procedure in `02_generate_lcc_candidates.py`.
+
+## Reported results
+
+The exact Table 4 values are provided in [paper_results/table4_results.csv](paper_results/table4_results.csv). The corresponding configuration and final summary from each selected run are archived under `paper_results/provenance/`.
+
+Verify all 12 reported model-variant entries against the archived summaries with:
 
 ```bash
-python scripts/03_Generate_V_Phys.py
+python scripts/04_verify_reported_results.py
 ```
 
-Generates the **Base + Geo + Phys** variant by adding sensor-aware degradation.
+These are single-run diagnostic results. They characterize dataset usability and synthetic-to-real transfer under the released protocol; they are not a ranking of general-purpose segmentation architectures and should not be interpreted as trajectory-ready robotic output.
 
-#### Final STS2R synthetic branch
+## Runtime logging
 
-```bash
-python scripts/04_Generate_STS2R_Sim.py
-```
+Generation, LCC preprocessing, training, and evaluation scripts write timing or run-summary information to their output directories. Runtime is hardware-dependent and should be measured on the user's own system.
 
-Generates the final released synthetic branch, corresponding to **Base + Geo + Phys + App**.
+## License and citation
 
-### 4. Preprocessing and offline-data generation
+Code is released under the license in [LICENSE](LICENSE). Dataset use is governed by the terms of the Zenodo record. Citation metadata will be updated with the final paper DOI after publication.
 
-The repository also provides the following intermediate scripts for preprocessing and benchmark preparation:
+## Scope of this revision
 
-#### ROI filtering and NPY conversion
-
-```bash
-python scripts/05_ROI_Filter_and_NPY_Converter.py
-```
-
-This script performs ROI filtering and converts the generated data into the `.npy` format required by later steps.
-
-#### Stage 1.5 offline-data generation
-
-```bash
-python scripts/06_Generate_Stage1.5_Offline_Data.py
-```
-
-This script generates the Stage 1.5 offline data used by the subsequent benchmark pipeline.
-
-### 5. Run ablation experiments
-
-To reproduce the ablation experiments reported in the paper:
-
-```bash
-python scripts/run_ablation.py
-```
-
-This script is used for evaluating progressive synthetic data-generation variants and their impact on downstream real-world transfer performance.
-
-### 6. Run benchmark experiments
-
-To reproduce the benchmark experiments reported in the paper:
-
-```bash
-python scripts/run_benchmark.py
-```
-
-This script is used for the complementary Stage 2 training settings described in the paper, including:
-
-- Real-only
-- Synthetic-only
-- Synthetic + limited real
-
-Before running this script, please check the `MODE` setting in the file according to your intended benchmark configuration.
-
-## Reproducibility Notes
-
-- The released dataset is stored separately on Zenodo.
-- Update dataset paths before running the scripts if your local directory structure differs from the default assumptions.
-- The one-click pipeline (`00_Run_Data_Generation_Pipeline.py`) is the recommended default workflow for complete reproduction.
-- For faster reproduction of the final released setting, the Zenodo synthetic data may be placed directly under `outputs/Generated_ablation_data/04_STS2R/`, followed by `05_ROI_Filter_and_NPY_Converter.py`, `06_Generate_Stage1.5_Offline_Data.py`, and `run_benchmark.py`.
-- Training outputs, logs, checkpoints, and generated experiment results are not included in this public repository.
-- Running the generation and experiment scripts will automatically create the required output files and folders locally.
-- Some scripts are intended for paper reproduction and may assume specific directory conventions or checkpoint locations.
-
-## Recommended Workflow
-
-For most users, the recommended order is:
-
-1. Download the dataset from Zenodo.
-2. Place the required Zenodo files under the expected local directories described above, or update the paths in the scripts if needed.
-3. Confirm that you are running from the actual project root directory.
-4. Run:
-   - `00_Run_Data_Generation_Pipeline.py` for one-click generation, or
-   - `01_Generate_V_Base.py` to `04_Generate_STS2R_Sim.py` step by step for debugging and inspection.
-5. If using the Zenodo synthetic shortcut for the final released setting, place the released synthetic data under:
-   - `outputs/Generated_ablation_data/04_STS2R/`
-6. Run:
-   - `05_ROI_Filter_and_NPY_Converter.py`
-   - `06_Generate_Stage1.5_Offline_Data.py`
-7. Run:
-   - `run_ablation.py` for ablation experiments
-   - `run_benchmark.py` for benchmark experiments
-
-## Notes on Data and Labels
-
-The released dataset uses a unified 8-column ASCII `.txt` point-cloud format:
-
-1. `X`
-2. `Y`
-3. `Z`
-4. `R`
-5. `G`
-6. `B`
-7. `Label1`
-8. `Label2`
-
-For downstream segmentation:
-
-- `Label1` is the primary segmentation target.
-- In the real-world branch, `Label2` should be ignored.
-- In the synthetic branch, `Label2` is a panel-structural identifier and should not be interpreted as boundary-level ground truth after boundary reconfiguration.
-
-## License
-
-This **code repository** is released under the **MIT License**.
-
-The **STS2R dataset** is distributed separately on Zenodo under **CC BY 4.0**.
-
-Please check the Zenodo record for dataset-specific licensing terms and usage conditions.
-
-## Citation
-
-If you use the **STS2R dataset**, please cite the Zenodo record:
-
-**STS2R dataset**  
-Zenodo DOI: https://doi.org/10.5281/zenodo.19528228
-
-If you use this **code repository**, please also cite the accompanying paper after publication.
-
-## Contact
-
-For issues related to code usage, reproducibility, or repository setup, please open an issue in this GitHub repository.
+Older repository versions included exploratory Real-only, mixed real/synthetic, and checkpoint-based candidate-generation experiments. Those experiments are not part of the revised manuscript protocol and are intentionally excluded from the recommended workflow above.
